@@ -27,6 +27,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 # A group with a single page and show_sub=False renders only the top row
 # (current A股 / 大盘 style). show_sub=True always shows the child row
 # so a one-page group can still name the board (研究 / 模型/AI探索).
+# 2026-12-18: 「办公」 is hidden from the nav per user; 研究 stays.
 GROUPS = [
     {
         "label": "A股",
@@ -61,15 +62,18 @@ GROUPS = [
             {"label": "模型/AI探索", "path": "pages/ai-evo/index.html"},
         ],
     },
-    {
-        "label": "办公",
-        "show_sub": True,
-        "pages": [
-            {"label": "请假审批", "path": "leave/index.html"},
-            {"label": "对话", "path": "chat/index.html"},
-        ],
-    },
 ]
+# 2026-12-18: user asked to hide 「办公」 from the tab bar. leave/ and chat/ stay online
+# (reachable by URL) but are not listed in the nav and are not rewritten by this script.
+# To restore, move the group below back into GROUPS and undo the check() changes.
+# HIDDEN_OFFICE_GROUP = {
+#     "label": "办公",
+#     "show_sub": True,
+#     "pages": [
+#         {"label": "请假审批", "path": "leave/index.html"},
+#         {"label": "对话", "path": "chat/index.html"},
+#     ],
+# }
 
 STAB_CSS = (
     ".stab{background:#FFFFFF;border-top:2px solid #1A3A6B;border-bottom:1px solid #E5E2DA;"
@@ -198,9 +202,12 @@ def check() -> int:
             continue
         with open(path, "r", encoding="utf-8") as f:
             text = f.read()
-        for label in ("A股", "美股", "选股", "研究", "办公"):
+        for label in ("A股", "美股", "选股", "研究"):
             if f">{label}<" not in text:
                 errors.append(f"{rel}: missing group {label}")
+        nav = NAV_RE.search(text)
+        if nav and (">办公<" in nav.group(0) or "请假审批" in nav.group(0)):
+            errors.append(f"{rel}: 办公 hidden 2026-12-18, must not return to nav")
         if ">题材<" in text:
             errors.append(f"{rel}: 题材 must stay hidden from visible nav")
         if "仓位管理" in text or ">生活<" in text:
@@ -210,8 +217,6 @@ def check() -> int:
             errors.append(f"{rel}: not in GROUPS")
         elif GROUPS[gi]["label"] == "研究" and "模型/AI探索" not in text:
             errors.append(f"{rel}: missing 模型/AI探索")
-        elif GROUPS[gi]["label"] == "办公" and ("请假审批" not in text or "对话" not in text):
-            errors.append(f"{rel}: missing 办公子页")
         elif GROUPS[gi]["label"] == "选股" and "突破EMA50" not in text:
             errors.append(f"{rel}: missing 突破EMA50")
     # path sanity
@@ -237,12 +242,10 @@ def check() -> int:
     hidden_nav = render_nav("index.html")
     if ">题材<" in hidden_nav:
         errors.append("render_nav(index.html) leaked 题材")
-    if "请假审批" not in render_nav("leave/index.html"):
-        errors.append("render_nav(leave/index.html) missing 请假审批")
-    if "对话" not in render_nav("chat/index.html"):
-        errors.append("render_nav(chat/index.html) missing 对话")
-    if "对话" not in render_nav("leave/index.html"):
-        errors.append("render_nav(leave/index.html) missing 对话")
+    if ">办公<" in render_nav("index.html") or ">办公<" in render_nav("leave/index.html"):
+        errors.append("render_nav leaked 办公 (hidden 2026-12-18)")
+    if ">研究<" not in render_nav("index.html"):
+        errors.append("render_nav(index.html) missing 研究")
     if errors:
         print("FAIL")
         for e in errors:
