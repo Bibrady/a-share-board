@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>朔元 · 年度目标</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f7f6f2;color:#192f4a;font:15px/1.6 system-ui;font-variant-numeric:tabular-nums}main{max-width:1060px;margin:auto;padding:28px 16px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}a,button{color:#18406b;text-decoration:none;font:inherit;cursor:pointer}button,.btn{padding:8px 15px;border:1px solid #d8dedf;background:white;border-radius:9px;cursor:pointer}h1{font-size:32px;margin:18px 0}h2{font-size:18px;margin:0 0 12px}small,summary{color:#586878;font-size:14px}summary{cursor:pointer}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}section,article,details{background:white;border:1px solid #e5e3dd;border-radius:15px;padding:20px;margin-bottom:16px}article{border-top:4px solid var(--c)}b{display:block;font-size:26px;color:var(--c);overflow-wrap:anywhere}progress{width:100%;height:10px;accent-color:var(--c)}input,textarea,select{font:inherit;font-size:16px;background:#fafbfc;border:1px solid #dae0e6;border-radius:8px;padding:9px;width:100%;min-width:0;color:inherit}label{display:block;margin:10px 0;min-width:0}textarea{resize:vertical}#date{width:auto}.primary{background:#193c67;color:white}#log button{width:100%;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}#msg{color:#146759} @media(max-width:700px){.grid{display:block}article,section{padding:14px}article{margin-bottom:9px}h1{font-size:26px}}</style>
+<body><main><header><a href="../">← 朔元看板</a><small>TRUE NORTH　/　2027</small></header>
+<h1>我的年度目标</h1>
+<div class="grid" id="cards"></div>
+<details id="prefs"><summary>设定年度目标与感情期待</summary><form id="targets"><div class="grid"><label>全年净收入目标（元）<input name="money" type="number" min="1" step="any"></label><label>每周运动天数<input name="days" type="number" min="1" max="7"></label><label>目标体重（公斤）<input name="kg" type="number" min="0.1" step="0.1"></label></div><label>我期待的关系<input name="wish" placeholder="比如，彼此尊重、愿意沟通、互相照顾"></label><button>保存目标</button></form></details>
+<section><form id="entry"><div class="row"><h2 id="title">每天记一笔</h2><input aria-label="记录日期" type="date" id="date" required min="2027-01-01" max="2027-12-31"></div>
+<div class="grid"><label>当日净收入（元）<input name="cash" type="number" step=".01" placeholder="可填负数，避免重复记账"></label><label>运动时长（分钟）<input name="minutes" type="number" min="0" max="1440" placeholder="游泳、力量训练等"></label><label>体重（公斤）<input name="weight" type="number" min=".1" step=".1"></label></div>
+<div class="grid"><label>感情状态<select name="stage"><option value="">暂不记录</option><option>享受独处</option><option>认识新朋友</option><option>互相了解</option><option>稳定交往</option><option>调整与反思</option></select></label><label style="grid-column:span 2">今天的相处感受<input name="love" placeholder="我能自在地表达自己吗？对方如何回应？"></label></div>
+<label>今日复盘与下一步<textarea name="note" rows="2" placeholder="收入来源、训练感受，或明天想做的一件小事"></textarea></label>
+<div class="row"><button class="primary">保存当天记录</button><span id="msg" role="status"></span><button id="del" type="button" hidden>删除当天记录</button></div></form></section>
+<section><h2>年度记录</h2><small>点击记录可回看或修改，同一天只保留一条。</small><div id="log"></div></section>
+<p>仅保存在此设备的当前浏览器，不上传到 GitHub。清除浏览器数据会丢失记录，请妥善保管导出的明文备份。</p>
+<button id="save">导出备份</button> <button id="restore">导入备份</button><input id="file" type="file" accept=".json" hidden></main>
+<script>
+const $=id=>document.getElementById(id),key='tn.year.2027.v1',date=$('date'),entry=$('entry'),targets=$('targets'),fmt=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:2}),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let db={targets:{},rows:{}},now=new Date(),today=iso(now);
+date.value=today<'2027-01-01'?date.min:today>date.max?date.max:today;
+try{db=JSON.parse(localStorage.getItem(key))||db}catch{alert('无法读取本地记录，请检查浏览器存储权限。')}
+function fill(f,o){for(let el of f.elements)if(el.name)el.value=o[el.name]||''}
+function draw(){
+let t=db.targets,days=Object.keys(db.rows).sort().reverse(),all=days.map(d=>db.rows[d]),sum=all.reduce((s,r)=>s+Math.round(100*(+r.cash||0)),0)/100,w=all.filter(r=>+r.weight),last=+w[0]?.weight,first=+w.at(-1)?.weight,mon=new Date(now);mon.setDate(now.getDate()-(now.getDay()+6)%7);
+let n=days.filter(d=>d>=iso(mon)&&d<=today&&+db.rows[d].minutes>0).length;
+$('cards').replaceChildren();
+function card(c,h,v,s,p){let a=document.createElement('article');a.style.setProperty('--c',c);for(let [tag,str] of [['h2',h],['b',v],['small',s]]){let e=document.createElement(tag);e.textContent=str;a.append(e)}if(Number.isFinite(p)){let bar=document.createElement('progress');bar.value=Math.max(0,Math.min(1,p));a.append(bar)}$('cards').append(a)}
+card('#25548b','01　努力挣钱','¥ '+fmt(sum),+t.money?'全年目标 ¥ '+fmt(+t.money)+' · '+fmt(sum/t.money*100)+'%':'全年累计净收入',+t.money?sum/t.money:null);
+card('#187361','02　运动与健康','本周 '+n+(t.days?' / '+t.days:'')+' 天',(last?'最近 '+last+' kg · 较首次 '+(last>first?'+':'')+fmt(last-first)+' kg':'等待称重')+(t.kg?' · 目标 '+t.kg+' kg':''),+t.days?n/t.days:null);
+card('#a04f58','03　好好恋爱',all.find(r=>r.stage)?.stage||'尚未记录',t.wish||'用心了解彼此，也关注自己的感受');
+$('log').replaceChildren();for(let d of days){let r=db.rows[d],b=document.createElement('button');b.textContent=[d,r.cash&&'¥ '+fmt(+r.cash),r.minutes&&r.minutes+' 分钟',r.weight&&r.weight+' kg',r.stage,r.love,r.note].filter(Boolean).join('　');b.onclick=()=>{date.value=d;loadDay();entry.scrollIntoView({block:'center'})};$('log').append(b)}
+}
+function loadDay(){let r=db.rows[date.value];fill(entry,r||{});$('del').hidden=!r;$('title').textContent=r?'修改记录':'每天记一笔';$('msg').textContent=''}
+function persist(next){try{localStorage.setItem(key,JSON.stringify(next))}catch{alert('保存失败，请检查存储空间或权限');return false}db=next;draw();return true}
+date.onchange=loadDay;
+targets.onsubmit=e=>{e.preventDefault();if(persist({...db,targets:Object.fromEntries(new FormData(targets))}))$('prefs').open=false};
+entry.onsubmit=e=>{e.preventDefault();let r=Object.fromEntries(new FormData(entry));if(!Object.values(r).some(x=>x.trim()))return alert('请至少填写一项');if(persist({...db,rows:{...db.rows,[date.value]:r}})){loadDay();$('msg').textContent='已保存 '+date.value}};
+$('del').onclick=()=>{if(confirm('删除 '+date.value+' 的记录？')){let rows={...db.rows};delete rows[date.value];if(persist({...db,rows}))loadDay()}};
+$('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='朔元年度目标-2027.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());function valid(f,r){let copy=f.cloneNode(true);fill(copy,r);return [...copy.elements].filter(el=>el.name).every(el=>el.value===(r[el.name]??'')&&el.checkValidity())}
+if(!x.targets||!x.rows||Array.isArray(x.rows)||typeof x.rows!='object'||!valid(targets,x.targets)||Object.entries(x.rows).some(([d,r])=>!/^2027-\d\d-\d\d$/.test(d)||iso(new Date(d+'T12:00'))!==d||!valid(entry,r)))throw Error();
+if(confirm('使用备份覆盖本地目标和记录？')&&persist(x)){fill(targets,x.targets);loadDay()}}catch{alert('备份格式不正确')}e.target.value=''};
+fill(targets,db.targets);draw();loadDay();
+</script></body></html>

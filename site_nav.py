@@ -62,6 +62,7 @@ GROUPS = [
             {"label": "模型/AI探索", "path": "pages/ai-evo/index.html"},
         ],
     },
+    {"label": "年度目标", "show_sub": False, "pages": [{"label": "年度目标", "path": "goals/index.html"}]},
 ]
 # 2026-12-18: user asked to hide 「办公」 from the tab bar. leave/ and chat/ stay online
 # (reachable by URL) but are not listed in the nav and are not rewritten by this script.
